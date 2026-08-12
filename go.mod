@@ -47,6 +47,7 @@ require (
 require github.com/syndtr/goleveldb v1.0.1-0.20220721030215-126854af5e6d
 
 require (
+	github.com/cloudflare/circl v1.6.3
 	github.com/ethereum/go-ethereum v1.10.26
 	github.com/hashicorp/golang-lru v1.0.2
 	golang.org/x/sync v0.22.0
@@ -65,7 +66,6 @@ require (
 	github.com/btcsuite/btcd/btcec/v2 v2.2.0 // indirect
 	github.com/cespare/xxhash v1.1.0 // indirect
 	github.com/cespare/xxhash/v2 v2.3.0 // indirect
-	github.com/cloudflare/circl v1.3.7 // indirect
 	github.com/cockroachdb/errors v1.11.1 // indirect
 	github.com/cockroachdb/logtags v0.0.0-20230118201751-21c54148d20b // indirect
 	github.com/cockroachdb/pebble v1.1.0 // indirect

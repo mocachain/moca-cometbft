@@ -22,6 +22,10 @@
   nodes must upgrade
 - `[deps]` bump `google.golang.org/grpc` to v1.83.2; Go 1.25 or later is now
   required
+- `[crypto]` sync ML-DSA-65 public key support with upstream CometBFT v0.38.26:
+  add `crypto/mldsa65`, the `mldsa65` `PublicKey` field and key type, and size
+  `MaxSignatureSize` and `MaxCommitSigBytes` for ML-DSA-65 signatures; all nodes
+  must upgrade
 
 ### IMPROVEMENTS
 
