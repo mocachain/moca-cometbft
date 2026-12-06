@@ -18,6 +18,10 @@
   `<= 0` still means unlimited. Requires a coordinated upgrade — every
   validator must run the new binary before the change takes effect
   (MOCA-976) ([\#42](https://github.com/mocachain/moca-cometbft/pull/42))
+- `[state]` sync `state` and `types/time` with upstream CometBFT v0.38.27; all
+  nodes must upgrade
+- `[deps]` bump `google.golang.org/grpc` to v1.83.2; Go 1.25 or later is now
+  required
 
 ### IMPROVEMENTS
 
