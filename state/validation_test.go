@@ -1,6 +1,7 @@
 package state_test
 
 import (
+	"encoding/binary"
 	"testing"
 	"time"
 
@@ -12,6 +13,7 @@ import (
 
 	abci "github.com/cometbft/cometbft/abci/types"
 	"github.com/cometbft/cometbft/crypto/ed25519"
+	"github.com/cometbft/cometbft/crypto/mldsa65"
 	"github.com/cometbft/cometbft/crypto/tmhash"
 	"github.com/cometbft/cometbft/internal/test"
 	"github.com/cometbft/cometbft/libs/log"
@@ -736,4 +738,54 @@ func TestValidateBlockTimePreFixMedian(t *testing.T) {
 		legacyBlock.Time = legacyTime
 		require.ErrorContains(t, blockExec.ValidateBlock(state, legacyBlock, false), "not greater than last block time")
 	})
+}
+
+func TestValidateBlockMlDsa65Proposer(t *testing.T) {
+	proxyApp := newTestApp()
+	require.NoError(t, proxyApp.Start())
+	defer proxyApp.Stop() //nolint:errcheck // ignore for tests
+
+	state, stateDB, privVals := makeState(1, 1)
+	mp := &mpmocks.Mempool{}
+	mp.On("Lock").Return()
+	mp.On("Unlock").Return()
+	mp.On("FlushAppConn", mock.Anything).Return(nil)
+	mp.On("Update",
+		mock.Anything,
+		mock.Anything,
+		mock.Anything,
+		mock.Anything,
+		mock.Anything,
+		mock.Anything).Return(nil)
+	blockExec := sm.NewBlockExecutor(
+		sm.NewStore(stateDB, sm.StoreOptions{DiscardABCIResponses: false}),
+		log.TestingLogger(),
+		proxyApp.Consensus(),
+		mp,
+		sm.EmptyEvidencePool{},
+		store.NewBlockStore(dbm.NewMemDB()),
+	)
+
+	// Height 1 has an ed25519 proposer.
+	state, _, lastExtCommit, err := makeAndCommitGoodBlock(
+		state, 1, &types.Commit{}, state.Validators.GetProposer().Address, blockExec, privVals, nil)
+	require.NoError(t, err)
+
+	// Height 2 has an ML-DSA-65 proposer.
+	mlPriv, err := mldsa65.GenPrivKey()
+	require.NoError(t, err)
+	state.Validators = types.NewValidatorSet([]*types.Validator{types.NewValidator(mlPriv.PubKey(), 10)})
+	state.NextValidators = state.Validators.Copy()
+	proposer := state.Validators.Validators[0].Address
+	heightBytes := make([]byte, 8)
+	binary.BigEndian.PutUint64(heightBytes, 2)
+	reveal, err := mlPriv.Sign(append(tmhash.Sum([]byte(state.ChainID+"/")), heightBytes...))
+	require.NoError(t, err)
+
+	block, err := state.MakeBlock(2, test.MakeNTxs(2, 10), lastExtCommit.ToCommit(), nil, reveal, proposer)
+	require.NoError(t, err)
+	require.NoError(t, blockExec.ValidateBlock(state, block, false))
+
+	block.RandaoMix[0] ^= 1
+	require.Error(t, blockExec.ValidateBlock(state, block, false))
 }

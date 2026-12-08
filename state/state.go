@@ -267,11 +267,9 @@ func (state State) MakeBlock(
 	if len(state.LastRandaoMix) != 0 {
 		copy(randaoMix, state.LastRandaoMix)
 	}
-	if len(randaoReveal) == 0 {
-		randaoReveal = make([]byte, ed25519.SignatureSize)
-	}
+	contribution := types.RandaoContribution(state.ChainID, height, randaoReveal)
 	for i := range randaoMix {
-		randaoMix[i] = randaoMix[i] ^ randaoReveal[i]
+		randaoMix[i] ^= contribution[i]
 	}
 
 	// Fill rest of header with state data.

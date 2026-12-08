@@ -26,6 +26,10 @@
   add `crypto/mldsa65`, the `mldsa65` `PublicKey` field and key type, and size
   `MaxSignatureSize` and `MaxCommitSigBytes` for ML-DSA-65 signatures; all nodes
   must upgrade
+- `[state]` a proposer with an ML-DSA-65 key folds the SHA-512 hash of its
+  randao sign bytes into `RandaoMix`, which validators recompute, since its
+  signature does not fit in the mix; proposers with ed25519 or secp256k1 keys
+  are unchanged
 
 ### IMPROVEMENTS
 
