@@ -2,6 +2,7 @@ package types
 
 import (
 	"bytes"
+	"crypto/sha512"
 	"encoding/binary"
 	"errors"
 	"fmt"
@@ -12,6 +13,7 @@ import (
 
 	"github.com/cometbft/cometbft/crypto/ed25519"
 	"github.com/cometbft/cometbft/crypto/merkle"
+	"github.com/cometbft/cometbft/crypto/mldsa65"
 	"github.com/cometbft/cometbft/crypto/tmhash"
 	cmtmath "github.com/cometbft/cometbft/libs/math"
 	cmtproto "github.com/cometbft/cometbft/proto/tendermint/types"
@@ -732,10 +734,16 @@ func (vals *ValidatorSet) VerifyRandao(chainID string, lastRandaoMix []byte, hei
 			break
 		}
 	}
-	chainIDBytes := tmhash.Sum([]byte(chainID + "/"))
-	heightBytes := make([]byte, 8)
-	binary.BigEndian.PutUint64(heightBytes, uint64(height))
-	if !proposer.PubKey.VerifySignature(append(chainIDBytes, heightBytes...), randaoReveal) {
+	signBytes := randaoSignBytes(chainID, height)
+	// An ML-DSA-65 proposer folds in the SHA-512 hash of its sign bytes.
+	if proposer.PubKey.Type() == mldsa65.KeyType {
+		sum := sha512.Sum512(signBytes)
+		if !bytes.Equal(randaoReveal, sum[:]) {
+			return fmt.Errorf("wrong randao mix, proposer: %s, height: %d", proposer.Address, height)
+		}
+		return nil
+	}
+	if !proposer.PubKey.VerifySignature(signBytes, randaoReveal) {
 		return fmt.Errorf("wrong randao reveal, proposer: %s, reveal: %X, len: %d, height: %d", proposer.Address, randaoReveal, len(randaoReveal), height)
 	}
 
